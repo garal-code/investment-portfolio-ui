@@ -3,7 +3,7 @@ import type {
   Cartera, CarteraCreate,
   Movimiento, MovimientoCreate,
   ResumenCartera,
-  RentabilidadCartera, PeriodoRentabilidad, FronteraEficiente,
+  RentabilidadCartera, PeriodoRentabilidad, EvolucionCartera, FronteraEficiente,
   Instrumento, InstrumentoUpdate,
   User, LoginPayload, RegisterPayload, ResetPasswordPayload,
   DelimitadorCsv, InspeccionCsv, PlantillaImportacion, PlantillaImportacionIn,
@@ -120,6 +120,12 @@ export const portfolio = {
   rentabilidad: (carteraId: number, periodo: PeriodoRentabilidad) =>
     api
       .get<RentabilidadCartera>(`/carteras/${carteraId}/rentabilidad`, { params: { periodo } })
+      .then(r => r.data),
+
+  // No `periodo` = "total" (since the first movimiento).
+  evolucion: (carteraId: number, periodo?: PeriodoRentabilidad) =>
+    api
+      .get<EvolucionCartera>(`/carteras/${carteraId}/evolucion`, { params: periodo ? { periodo } : undefined })
       .then(r => r.data),
 
   fronteraEficiente: (carteraId: number, anios: number) =>

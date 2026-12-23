@@ -67,6 +67,19 @@ export function useRentabilidad(carteraId: number | null, periodo: PeriodoRentab
   })
 }
 
+/**
+ * Evolución diaria (valor y rentabilidad TWR). A diferencia de
+ * useRentabilidad, `periodo: null` sí pide datos: es "total" y se envía sin
+ * `periodo`.
+ */
+export function useEvolucion(carteraId: number | null, periodo: PeriodoRentabilidad | null) {
+  return useQuery({
+    queryKey: ['evolucion', carteraId, periodo],
+    queryFn: () => portfolio.evolucion(carteraId as number, periodo ?? undefined),
+    enabled: carteraId !== null,
+  })
+}
+
 // ── Movimientos ───────────────────────────────────────────────────────────────
 
 export function useMovimientos(carteraId: number | null) {
@@ -85,6 +98,7 @@ export function useCrearMovimiento() {
       qc.invalidateQueries({ queryKey: ['movimientos', vars.cartera_id] })
       qc.invalidateQueries({ queryKey: ['resumen', vars.cartera_id] })
       qc.invalidateQueries({ queryKey: ['frontera', vars.cartera_id] })
+      qc.invalidateQueries({ queryKey: ['evolucion', vars.cartera_id] })
     },
   })
 }
@@ -97,6 +111,7 @@ export function useEliminarMovimiento(carteraId: number | null) {
       qc.invalidateQueries({ queryKey: ['movimientos', carteraId] })
       qc.invalidateQueries({ queryKey: ['resumen', carteraId] })
       qc.invalidateQueries({ queryKey: ['frontera', carteraId] })
+      qc.invalidateQueries({ queryKey: ['evolucion', carteraId] })
     },
   })
 }
@@ -120,6 +135,7 @@ export function useActualizarInstrumento() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['resumen'] })
       qc.invalidateQueries({ queryKey: ['frontera'] })
+      qc.invalidateQueries({ queryKey: ['evolucion'] })
     },
   })
 }

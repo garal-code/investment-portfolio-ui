@@ -7,6 +7,7 @@ import {
   useActualizarInstrumento,
   useCrearMovimiento,
   useEliminarMovimiento,
+  useEvolucion,
   useFronteraEficiente,
 } from './useCartera'
 
@@ -72,8 +73,64 @@ describe('useFronteraEficiente', () => {
   })
 })
 
-describe('movement/instrument mutations invalidate the frontier', () => {
-  it('useCrearMovimiento invalidates the frontier of the movement cartera', async () => {
+function captureEvolucionRequests() {
+  const requestedUrls: URL[] = []
+  server.use(
+    http.get('/api/v1/carteras/:id/evolucion', ({ request }) => {
+      requestedUrls.push(new URL(request.url))
+      return HttpResponse.json({
+        cartera_id: 7, periodo: null, fecha_inicio: '2026-01-02', fecha_fin: '2026-01-02',
+        puntos: [], tickers_sin_dato: [],
+      })
+    }),
+  )
+  return requestedUrls
+}
+
+describe('useEvolucion', () => {
+  it('requests the evolution of the cartera for the given periodo', async () => {
+    const requestedUrls = captureEvolucionRequests()
+    const { wrapper } = setup()
+    const { result } = renderHook(() => useEvolucion(7, '3m'), { wrapper })
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(requestedUrls).toHaveLength(1)
+    expect(requestedUrls[0].pathname).toBe('/api/v1/carteras/7/evolucion')
+    expect(requestedUrls[0].searchParams.get('periodo')).toBe('3m')
+  })
+
+  it('sends no periodo for "total" (null) and still fetches', async () => {
+    const requestedUrls = captureEvolucionRequests()
+    const { wrapper } = setup()
+    const { result } = renderHook(() => useEvolucion(7, null), { wrapper })
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(requestedUrls).toHaveLength(1)
+    expect(requestedUrls[0].searchParams.has('periodo')).toBe(false)
+  })
+
+  it('caches under ["evolucion", carteraId, periodo]', async () => {
+    captureEvolucionRequests()
+    const { queryClient, wrapper } = setup()
+    const { result } = renderHook(() => useEvolucion(7, 'ytd'), { wrapper })
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(queryClient.getQueryData(['evolucion', 7, 'ytd'])).toEqual(result.current.data)
+  })
+
+  it('stays idle without requesting when there is no active cartera', async () => {
+    const requestedUrls = captureEvolucionRequests()
+    const { wrapper } = setup()
+    const { result } = renderHook(() => useEvolucion(null, null), { wrapper })
+
+    await new Promise(resolve => setTimeout(resolve, 20))
+    expect(result.current.fetchStatus).toBe('idle')
+    expect(requestedUrls).toHaveLength(0)
+  })
+})
+
+describe('movement/instrument mutations invalidate the frontier and the evolución', () => {
+  it('useCrearMovimiento invalidates the frontier and the evolución of the movement cartera', async () => {
     server.use(http.post('/api/v1/movimientos', () => HttpResponse.json({ id: 1 }, { status: 201 })))
     const { queryClient, wrapper } = setup()
     const spy = vi.spyOn(queryClient, 'invalidateQueries')
@@ -86,9 +143,10 @@ describe('movement/instrument mutations invalidate the frontier', () => {
     )
 
     expect(spy).toHaveBeenCalledWith({ queryKey: ['frontera', 3] })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['evolucion', 3] })
   })
 
-  it('useEliminarMovimiento invalidates the frontier of the given cartera', async () => {
+  it('useEliminarMovimiento invalidates the frontier and the evolución of the given cartera', async () => {
     server.use(http.delete('/api/v1/movimientos/:id', () => new HttpResponse(null, { status: 204 })))
     const { queryClient, wrapper } = setup()
     const spy = vi.spyOn(queryClient, 'invalidateQueries')
@@ -97,9 +155,10 @@ describe('movement/instrument mutations invalidate the frontier', () => {
     await act(() => result.current.mutateAsync(10))
 
     expect(spy).toHaveBeenCalledWith({ queryKey: ['frontera', 4] })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['evolucion', 4] })
   })
 
-  it('useActualizarInstrumento invalidates every frontier', async () => {
+  it('useActualizarInstrumento invalidates every frontier and evolución', async () => {
     server.use(http.patch('/api/v1/instrumentos/:id', () => HttpResponse.json({ id: 1, isin: 'X' })))
     const { queryClient, wrapper } = setup()
     const spy = vi.spyOn(queryClient, 'invalidateQueries')
@@ -108,6 +167,7 @@ describe('movement/instrument mutations invalidate the frontier', () => {
     await act(() => result.current.mutateAsync({ id: 1, data: { ticker: 'AAPL' } }))
 
     expect(spy).toHaveBeenCalledWith({ queryKey: ['frontera'] })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['evolucion'] })
   })
 
   it('frontier invalidation by cartera prefix covers every `anios` variant', async () => {

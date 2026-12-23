@@ -5,6 +5,7 @@ import { Topbar } from '@/components/layout/Topbar'
 import { CarteraSelector } from '@/components/layout/CarteraSelector'
 import { Loading, EmptyState } from '@/components/ui/Loading'
 import { CompositionCard } from '@/components/dashboard/CompositionCard'
+import { EvolucionCard } from '@/components/dashboard/EvolucionCard'
 import { PositionsTable } from '@/components/ui/PositionsTable'
 import { ValueBlock, isPeriodoDegradado, type PeriodoSeleccionado } from '@/components/dashboard/ValueBlock'
 import { useResumen, useRentabilidad } from '@/hooks/useCartera'
@@ -97,6 +98,8 @@ export default function DashboardPage() {
               rentabilidad={esTotal ? undefined : rentabilidad}
               unavailablePeriods={unavailablePeriods}
             />
+
+            <EvolucionCard carteraId={carteraId} periodo={periodo} />
 
             <CompositionCard
               positions={positions}

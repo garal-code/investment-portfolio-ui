@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw'
+import { evolucionCarteraFixture } from './fixtures/evolucionCartera'
 import { fronteraEficienteFixture } from './fixtures/fronteraEficiente'
 
 // Baseline MSW handlers for the Phase 1 test bootstrap. `lib/api.ts` calls
@@ -14,6 +15,9 @@ import { fronteraEficienteFixture } from './fixtures/fronteraEficiente'
 //
 // `GET /api/v1/carteras/:id/markowitz` defaults to a successful
 // 3-ticker frontier; error states (400/503/404) are per-test overrides.
+//
+// `GET /api/v1/carteras/:id/evolucion` defaults to a 3-point daily series;
+// empty, error and `tickers_sin_dato` cases are per-test overrides.
 export const handlers = [
   http.get('/api/v1/auth/me', () => {
     return HttpResponse.json({
@@ -32,5 +36,9 @@ export const handlers = [
 
   http.get('/api/v1/carteras/:id/markowitz', () => {
     return HttpResponse.json(fronteraEficienteFixture)
+  }),
+
+  http.get('/api/v1/carteras/:id/evolucion', () => {
+    return HttpResponse.json(evolucionCarteraFixture)
   }),
 ]

@@ -7,6 +7,14 @@ import type { RentabilidadCartera } from '@/types'
 
 export type PeriodoSeleccionado = 'total' | '1m' | '3m' | '6m' | 'ytd' | '1y'
 
+// Gain (≥ 0) and loss (< 0, plum) colours shared with the Evolución charts.
+export const COLOR_GANANCIA = '#2D6A5A'
+export const COLOR_PERDIDA = '#8a3a6a'
+
+export function computeColorPorSigno(valor: number): string {
+  return valor >= 0 ? COLOR_GANANCIA : COLOR_PERDIDA
+}
+
 export const PERIODO_DESCRIPCION: Record<PeriodoSeleccionado, string> = {
   total: 'desde la primera compra',
   '1m': 'último mes',
@@ -74,7 +82,7 @@ export function ValueBlock({
   const { privacy } = usePreferences()
   const hero = computeHero(resumen, periodo, rentabilidad)
   const positive = (hero?.plus ?? 0) >= 0
-  const color = positive ? '#2D6A5A' : '#8a3a6a'
+  const color = computeColorPorSigno(hero?.plus ?? 0)
   const pillBg = positive ? '#eaf2ee' : '#f6ebf1'
 
   const options = PERIODO_OPTIONS.map(o => ({
