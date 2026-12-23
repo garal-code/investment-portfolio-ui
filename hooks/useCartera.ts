@@ -98,6 +98,7 @@ export function useCrearMovimiento() {
       qc.invalidateQueries({ queryKey: ['movimientos', vars.cartera_id] })
       qc.invalidateQueries({ queryKey: ['resumen', vars.cartera_id] })
       qc.invalidateQueries({ queryKey: ['frontera', vars.cartera_id] })
+      qc.invalidateQueries({ queryKey: ['evolucion', vars.cartera_id] })
     },
   })
 }
@@ -110,6 +111,7 @@ export function useEliminarMovimiento(carteraId: number | null) {
       qc.invalidateQueries({ queryKey: ['movimientos', carteraId] })
       qc.invalidateQueries({ queryKey: ['resumen', carteraId] })
       qc.invalidateQueries({ queryKey: ['frontera', carteraId] })
+      qc.invalidateQueries({ queryKey: ['evolucion', carteraId] })
     },
   })
 }
@@ -133,6 +135,7 @@ export function useActualizarInstrumento() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['resumen'] })
       qc.invalidateQueries({ queryKey: ['frontera'] })
+      qc.invalidateQueries({ queryKey: ['evolucion'] })
     },
   })
 }

@@ -34,9 +34,10 @@ S6. Calculations (explained to and accepted by the user):
 S7. Series rules:
 - Prices: one batched `yf.download(interval="1d", auto_adjust=False)` for all tickers, using unadjusted `Close` (adjusted prices would falsify past values); daily FX the same way with the existing pair convention `EUR{MONEDA}=X` (USD per 1 EUR). Model the new fetchers on `obtener_precios_mensuales_batch` / `_fetch_precios_mensuales`, which stay unchanged (Markowitz uses them).
 - Dates: the union of trading dates of the downloaded tickers inside the range; a ticker without a close on a date carries its last close forward (same for FX).
-- Base point: the first point is the last trading date on or before `fecha_inicio` (for "total", the first movimiento date or the first trading date after it); it has `rentabilidad_diaria_pct = 0` and `rentabilidad_acumulada_pct = 0`. Download from `fecha_inicio − 7 days` to find it.
+- Base point: the first point is the last trading date on or before `fecha_inicio`; leading points without positions (value 0) are dropped, so "total" starts on the first trading date with positions. The first point has `rentabilidad_diaria_pct = 0` and `rentabilidad_acumulada_pct = 0`. Download from `fecha_inicio − 7 days` to find it. Movimientos before the first downloaded trading date are pre-existing holdings, never flow.
 - Flows of movimientos dated on a non-trading day are added to the next point.
 - When value yesterday ≤ 0 (no positions held), the daily return is 0.
+- A failed daily FX download is not a 503: instruments in those currencies are excluded like below.
 - Instruments without ticker, without any close, or whose currency has no FX are excluded from value and flows and listed in `tickers_sin_dato` (`ticker or isin`), as `/resumen` does; a missing FX is never assumed to be 1.
 
 S8. Frontend: one chart with a toggle, not several lines in one chart. User: "no quiero varia linea en la misma grafica sino un boton para cambiar de una a otra". Views:
@@ -44,7 +45,7 @@ S8. Frontend: one chart with a toggle, not several lines in one chart. User: "no
 - "Rentabilidad acumulada": line of `rentabilidad_acumulada_pct`.
 - "Rentabilidad diaria": bars of `rentabilidad_diaria_pct`, gain colour for ≥ 0 and loss colour (plum) for < 0, reusing the colours ValueBlock uses.
 
-S9. Frontend integration: a card "Evolución" on the dashboard between ValueBlock and CompositionCard; it follows the dashboard's selected period (`PeriodoSeleccionado`; 'total' sends no `periodo`). Default view "Valor". Loading, error and empty states; when `tickers_sin_dato` is not empty, a short note naming them. Money respects the privacy preference exactly as ValueBlock does. UI copy in Spain Spanish (tú). `['evolucion', carteraId]` is invalidated wherever `['rentabilidad', carteraId]` is.
+S9. Frontend integration: a card "Evolución" on the dashboard between ValueBlock and CompositionCard; it follows the dashboard's selected period (`PeriodoSeleccionado`; 'total' sends no `periodo`). Default view "Valor". Loading, error and empty states; when `tickers_sin_dato` is not empty, a short note naming them. Money respects the privacy preference exactly as ValueBlock does. UI copy in Spain Spanish (tú). `['evolucion', carteraId]` is invalidated wherever `['rentabilidad', carteraId]` is, and also when a movimiento is created or deleted and (`['evolucion']`) when an instrument is updated.
 
 ## Tasks
 
@@ -59,3 +60,5 @@ L3 (user): method "B: TWR, descuenta lo que metes o sacas (Recomendado)".
 L4 (user): "noo a este me referia a que valor tiene la cartera es decir ayer era 100 hoy 99 mañan 110. Asi se va formando la grafica. Ademas no quiero varia linea en la misma grafica sino un boton para cambiar de una a otra"
 L5 (user): approved the plan and the S6 calculations: "Sí, empieza".
 L6 (evidence): garal-screener baseline on origin/develop 660711f: `make check` 369 passed, coverage 91.97 %. The main garal-screener worktree has an unrelated uncommitted change in app/schemas.py on fix/created-at-default, left untouched.
+L7 (evidence, T1): garal-screener feat/evolucion-cartera: `make check` (ruff, format, mypy, pytest) green, 393 passed, coverage 92.47 %, app/services/evolucion.py 100 %. Decisions made inline and written into S7: leading zero-value points dropped; FX download failure excludes instruments instead of 503.
+L8 (evidence, T2 follow-up): worker reported useCrearMovimiento/useEliminarMovimiento did not invalidate the chart (pre-existing gap for rentabilidad too); the parent added `['evolucion', …]` invalidation there and in useActualizarInstrumento (RED 3 failing → GREEN); `npm test` 398 passed, `tsc --noEmit` clean. No lint script exists in the repo.
