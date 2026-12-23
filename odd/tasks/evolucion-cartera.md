@@ -49,7 +49,7 @@ S9. Frontend integration: a card "Evolución" on the dashboard between ValueBloc
 ## Tasks
 
 T1 [S2-S7] garal-screener: fetchers, `app/services/evolucion.py` (`calcular_evolucion_cartera`), schemas, endpoint, tests — route: inline (parent) — commit: pending
-T2 [S5, S8-S9] investment-portfolio-ui: type, `portfolio.evolucion`, `useEvolucion`, `EvolucionCard` + charts, invalidation, tests — route: gentle-ai-worker in ../investment-portfolio-ui-evolucion (against the S5 contract with MSW) — commit: done (hash recorded in the follow-up docs commit)
+T2 [S5, S8-S9] investment-portfolio-ui: type, `portfolio.evolucion`, `useEvolucion`, `EvolucionCard` + charts, invalidation, tests — route: gentle-ai-worker in ../investment-portfolio-ui-evolucion (against the S5 contract with MSW) — commit: 79f1dce
 
 ## Log
 
