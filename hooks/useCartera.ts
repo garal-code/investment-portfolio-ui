@@ -67,6 +67,19 @@ export function useRentabilidad(carteraId: number | null, periodo: PeriodoRentab
   })
 }
 
+/**
+ * Evolución diaria (valor y rentabilidad TWR). A diferencia de
+ * useRentabilidad, `periodo: null` sí pide datos: es "total" y se envía sin
+ * `periodo`.
+ */
+export function useEvolucion(carteraId: number | null, periodo: PeriodoRentabilidad | null) {
+  return useQuery({
+    queryKey: ['evolucion', carteraId, periodo],
+    queryFn: () => portfolio.evolucion(carteraId as number, periodo ?? undefined),
+    enabled: carteraId !== null,
+  })
+}
+
 // ── Movimientos ───────────────────────────────────────────────────────────────
 
 export function useMovimientos(carteraId: number | null) {

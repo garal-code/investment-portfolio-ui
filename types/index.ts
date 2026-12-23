@@ -122,6 +122,27 @@ export interface RentabilidadCartera {
   tickers_sin_dato: string[]
 }
 
+// ── Evolución diaria (TWR) ────────────────────────────────────────────────────
+// `*_pct` are percentages, like `RentabilidadCartera.rentabilidad_pct`
+// (-0.24 means -0.24 %). Points are ordered by `fecha` ascending.
+
+export interface PuntoEvolucion {
+  fecha: string
+  valor_eur: number
+  flujo_neto_eur: number
+  rentabilidad_diaria_pct: number
+  rentabilidad_acumulada_pct: number
+}
+
+export interface EvolucionCartera {
+  cartera_id: number
+  periodo: PeriodoRentabilidad | null   // null = "total", since the first movimiento
+  fecha_inicio: string
+  fecha_fin: string
+  puntos: PuntoEvolucion[]
+  tickers_sin_dato: string[]
+}
+
 // ── Frontera eficiente (Markowitz) ────────────────────────────────────────────
 // All figures are monthly (not annualised). Arrays and matrices are ordered by
 // `FronteraEficiente.tickers`.

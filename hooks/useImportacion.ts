@@ -53,6 +53,7 @@ export function useConfirmarImportacion(carteraId: number) {
       qc.invalidateQueries({ queryKey: ['resumen', carteraId] })
       qc.invalidateQueries({ queryKey: ['frontera', carteraId] })
       qc.invalidateQueries({ queryKey: ['rentabilidad', carteraId] })
+      qc.invalidateQueries({ queryKey: ['evolucion', carteraId] })
     },
   })
 }

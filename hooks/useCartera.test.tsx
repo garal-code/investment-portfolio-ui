@@ -7,6 +7,7 @@ import {
   useActualizarInstrumento,
   useCrearMovimiento,
   useEliminarMovimiento,
+  useEvolucion,
   useFronteraEficiente,
 } from './useCartera'
 
@@ -69,6 +70,62 @@ describe('useFronteraEficiente', () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true))
     expect(calls.count).toBe(2)
+  })
+})
+
+function captureEvolucionRequests() {
+  const requestedUrls: URL[] = []
+  server.use(
+    http.get('/api/v1/carteras/:id/evolucion', ({ request }) => {
+      requestedUrls.push(new URL(request.url))
+      return HttpResponse.json({
+        cartera_id: 7, periodo: null, fecha_inicio: '2026-01-02', fecha_fin: '2026-01-02',
+        puntos: [], tickers_sin_dato: [],
+      })
+    }),
+  )
+  return requestedUrls
+}
+
+describe('useEvolucion', () => {
+  it('requests the evolution of the cartera for the given periodo', async () => {
+    const requestedUrls = captureEvolucionRequests()
+    const { wrapper } = setup()
+    const { result } = renderHook(() => useEvolucion(7, '3m'), { wrapper })
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(requestedUrls).toHaveLength(1)
+    expect(requestedUrls[0].pathname).toBe('/api/v1/carteras/7/evolucion')
+    expect(requestedUrls[0].searchParams.get('periodo')).toBe('3m')
+  })
+
+  it('sends no periodo for "total" (null) and still fetches', async () => {
+    const requestedUrls = captureEvolucionRequests()
+    const { wrapper } = setup()
+    const { result } = renderHook(() => useEvolucion(7, null), { wrapper })
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(requestedUrls).toHaveLength(1)
+    expect(requestedUrls[0].searchParams.has('periodo')).toBe(false)
+  })
+
+  it('caches under ["evolucion", carteraId, periodo]', async () => {
+    captureEvolucionRequests()
+    const { queryClient, wrapper } = setup()
+    const { result } = renderHook(() => useEvolucion(7, 'ytd'), { wrapper })
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(queryClient.getQueryData(['evolucion', 7, 'ytd'])).toEqual(result.current.data)
+  })
+
+  it('stays idle without requesting when there is no active cartera', async () => {
+    const requestedUrls = captureEvolucionRequests()
+    const { wrapper } = setup()
+    const { result } = renderHook(() => useEvolucion(null, null), { wrapper })
+
+    await new Promise(resolve => setTimeout(resolve, 20))
+    expect(result.current.fetchStatus).toBe('idle')
+    expect(requestedUrls).toHaveLength(0)
   })
 })
 

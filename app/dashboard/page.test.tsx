@@ -6,6 +6,7 @@ import type { Posicion, ResumenCartera } from '@/types'
 const useActiveCarteraMock = vi.fn()
 const useResumenMock = vi.fn()
 const useRentabilidadMock = vi.fn()
+const useEvolucionMock = vi.fn()
 
 vi.mock('@/contexts/CarteraContext', () => ({
   useActiveCartera: () => useActiveCarteraMock(),
@@ -14,6 +15,7 @@ vi.mock('@/contexts/CarteraContext', () => ({
 vi.mock('@/hooks/useCartera', () => ({
   useResumen: (...args: unknown[]) => useResumenMock(...args),
   useRentabilidad: (...args: unknown[]) => useRentabilidadMock(...args),
+  useEvolucion: (...args: unknown[]) => useEvolucionMock(...args),
 }))
 
 // The shell chrome (Sidebar/Topbar/CarteraSelector) needs auth/router/query
@@ -92,6 +94,7 @@ beforeEach(() => {
   })))
   useActiveCarteraMock.mockReturnValue({ carteraId: 1, carteras: [], isLoading: false })
   useRentabilidadMock.mockReturnValue({ data: undefined, isLoading: false })
+  useEvolucionMock.mockReturnValue({ data: undefined, isLoading: true, isError: false })
 })
 
 afterEach(() => {
@@ -173,6 +176,33 @@ describe('DashboardPage — default period', () => {
 
     expect(screen.getByRole('tab', { name: 'Total' })).toHaveAttribute('aria-selected', 'true')
     expect(useRentabilidadMock).toHaveBeenLastCalledWith(1, null)
+  })
+})
+
+describe('DashboardPage — Evolución card', () => {
+  beforeEach(() => {
+    useResumenMock.mockReturnValue({ data: resumen([posA, posB]), isLoading: false, isError: false })
+  })
+
+  it('renders the "Evolución" card between the value block and the composition card', () => {
+    render(<DashboardPage />)
+
+    const valueBlockTitle = screen.getByText('Valor de la cartera')
+    const evolucionTitle = screen.getByRole('heading', { name: 'Evolución' })
+    const composicionTitle = screen.getByRole('heading', { name: 'Composición' })
+    expect(valueBlockTitle.compareDocumentPosition(evolucionTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(evolucionTitle.compareDocumentPosition(composicionTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('follows the selected period, with no periodo for Total', () => {
+    render(<DashboardPage />)
+    expect(useEvolucionMock).toHaveBeenLastCalledWith(1, 'ytd')
+
+    fireEvent.click(screen.getByRole('tab', { name: '3M' }))
+    expect(useEvolucionMock).toHaveBeenLastCalledWith(1, '3m')
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Total' }))
+    expect(useEvolucionMock).toHaveBeenLastCalledWith(1, null)
   })
 })
 
